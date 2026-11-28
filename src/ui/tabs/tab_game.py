@@ -122,7 +122,8 @@ class GameTab(BaseTab):
         bottom_frame.columnconfigure((0, 1), weight=1)  # (新增)
 
         self.btn_install_selected = ttk.Button(bottom_frame, text=tr('lki.game.btn.install_selected'),
-                                               command=self._on_install_clicked)
+                                               command=self._on_install_clicked,
+                                               style="Accent.TButton")
         # (修改：使用 grid)
         self.btn_install_selected.grid(row=0, column=0, sticky='ew', padx=(0, 5))
 

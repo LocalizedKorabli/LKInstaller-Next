@@ -540,7 +540,8 @@ class PresetManagerWindow(BaseDialog):
                                               command=self._open_auto_update_config)
         self.btn_create_shortcut.grid(row=0, column=0, sticky='ew', padx=(0, 3))
 
-        self.btn_select = ttk.Button(action_grid, text=tr('lki.preset.btn.save_select'), command=self._select_and_close)
+        self.btn_select = ttk.Button(action_grid, text=tr('lki.preset.btn.save_select'),
+                                     command=self._select_and_close, style="Accent.TButton")
         self.btn_select.grid(row=0, column=1, sticky='ew', padx=(3, 0))
         # --- (修改结束) ---
 

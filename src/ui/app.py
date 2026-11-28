@@ -105,6 +105,17 @@ class LocalizationInstallerApp:
                        foreground=[('active', self.select_bg), ('disabled', 'gray')],
                        underline=[('active', 1)])
 
+        self.style.configure("Accent.TButton", foreground="#ffffff")
+        self.style.map(
+            "Accent.TButton",
+            foreground=[
+                ("disabled", "#dbeeff"),
+                ("pressed", "#ffffff"),
+                ("active", "#ffffff"),
+                ("!disabled", "#ffffff"),
+            ],
+        )
+
     def _center_main_window(self):
         """计算并将主窗口居中到屏幕上。"""
         try:
