@@ -571,7 +571,16 @@ class InstallationManager:
 
         proxies, proxy_auth = root_utils.get_configured_proxies()
 
-        for route_id in self.download_routes_priority:
+        configured_routes = global_source_manager.get_global_asset_routes("fonts")
+        configured_set = set(configured_routes)
+        ordered_routes = [r for r in self.download_routes_priority if r in configured_set]
+        for r in configured_routes:
+            if r not in ordered_routes:
+                ordered_routes.append(r)
+
+        seen_urls = set()
+
+        for route_id in ordered_routes:
             if self._cancel_event.is_set():
                 return False, None
 
@@ -581,6 +590,10 @@ class InstallationManager:
 
             METADATA_URL = urls['metadata']
             DOWNLOAD_URL = urls['download_template'].replace('{font_id}', font_id)
+            url_pair = (METADATA_URL, DOWNLOAD_URL)
+            if url_pair in seen_urls:
+                continue
+            seen_urls.add(url_pair)
 
             remote_version = None
             remote_sha256 = None
@@ -620,10 +633,14 @@ class InstallationManager:
             # 下载 7z
             _log_task(task, tr('lki.install.status.packing_fonts'))
             temp_7z_path = utils.TEMP_DIR / f"{font_id}.7z"
+            last_pct = -1
 
             def _report_font_progress(downloaded, total):
+                nonlocal last_pct
                 pct = min(int(downloaded * 40 / total), 40) if total > 0 else 0
-                _log_task(task, tr('lki.install.status.downloading_file') % font_id, 50 + pct)
+                if pct != last_pct:
+                    last_pct = pct
+                    _log_task(task, tr('lki.install.status.downloading_file') % font_id, 50 + pct)
 
             if not self._download_file_with_retry(DOWNLOAD_URL, temp_7z_path, f"Fonts ({font_id}) - {route_id}", 30,
                                                   on_progress=_report_font_progress):
@@ -659,6 +676,10 @@ class InstallationManager:
                     json.dump({'font_id': font_id, 'version': remote_version, 'file_sha256': new_hash}, f)
 
                 return True, mkmod_path
+
+            except ImportError as e:
+                _log_task(task, f"Fonts packing failed (missing dependency): {e}")
+                return False, None
 
             except Exception as e:
                 _log_task(task, f"Fonts packing failed for {route_id}, retrying next: {e}")
