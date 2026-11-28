@@ -373,8 +373,12 @@ class SourceManager:
         """
         asset_routes = self.global_assets.get(asset_id)
         if asset_routes:
-            return asset_routes.get(route_id, next(iter(asset_routes.values()), None))
+            return asset_routes.get(route_id)
         return None
+
+    def get_global_asset_routes(self, asset_id: str) -> List[str]:
+        """返回指定全局资产实际配置的路由 ID 列表。"""
+        return list(self.global_assets.get(asset_id, {}).keys())
 
     def get_default_font_id(self, lang_code: str) -> str:
         """返回指定语言推荐安装的字体 ID，空字符串表示不安装字体。"""

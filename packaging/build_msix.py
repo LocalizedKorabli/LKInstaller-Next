@@ -69,6 +69,8 @@ def run_nuitka(major: int, minor: int, patch: int) -> None:
         "--include-package=win32api",
         "--include-package=win32com.client",
         "--include-package=keyring",
+        "--include-package=asyncio",
+        "--include-package=py7zr",
         "--noinclude-unittest-mode=nofollow",
         "--noinclude-setuptools-mode=nofollow",
         "--windows-company-name=LocalizedKorabli",
