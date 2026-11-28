@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-11-29
+
+### Added
+- Added German (`docs/de/README.md`) and Spanish (`docs/es/README.md`) documentation with updated language links across all READMEs.
+- Added automated release mirror sync workflow (`.github/workflows/sync-release.yml`) for Cloudflare R2 and Tencent Cloud COS.
+
+### Changed
+- Reorganized repository layout into `src/` for application source/resources and `packaging/` for EXE and MSIX build scripts/assets ([#8](https://github.com/LocalizedKorabli/LKInstaller-Next/pull/8)).
+- Styled primary action buttons (Game tab "Install" and preset manager "Save and Select") with Azure's `Accent.TButton` and white foreground text across both light and dark themes.
+
+### Fixed
+- Bundled `asyncio` and `py7zr` in Nuitka EXE and MSIX builds to fix `ModuleNotFoundError: No module named 'asyncio'` when repacking font optimization archives ([#10](https://github.com/LocalizedKorabli/LKInstaller-Next/pull/10), closes [#9](https://github.com/LocalizedKorabli/LKInstaller-Next/issues/9)).
+- Stopped `get_global_asset_urls()` from silently falling back to unrelated routes on font downloads, added fail-fast handling for missing dependencies, and throttled font download progress logs ([#10](https://github.com/LocalizedKorabli/LKInstaller-Next/pull/10), closes [#9](https://github.com/LocalizedKorabli/LKInstaller-Next/issues/9)).
+- Removed duplicate colon on the font optimization label in the Advanced tab.
+
 ## [1.2.1] - 2026-11-27
 
 ### Added
@@ -32,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Prevented localization installation task stalls and avoided redundant version route scans.
 
-[Unreleased]: https://github.com/LocalizedKorabli/LKInstaller-Next/compare/1.2.1...dev
+[Unreleased]: https://github.com/LocalizedKorabli/LKInstaller-Next/compare/1.2.2...main
+[1.2.2]: https://github.com/LocalizedKorabli/LKInstaller-Next/compare/1.2.1...1.2.2
 [1.2.1]: https://github.com/LocalizedKorabli/LKInstaller-Next/compare/f0cf638...1.2.1
 [1.2.0]: https://github.com/LocalizedKorabli/LKInstaller-Next/compare/1.1.1...f0cf638
