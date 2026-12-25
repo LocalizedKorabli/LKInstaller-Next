@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-25
+
+### Added
+- Added Korean (`ko`) localization package support with GitHub, GitLab, and Gitee mirrors for both Live (`Korabli-I18n-KO`) and Public Test (`Korabli-I18n-KO-PT`).
+- Added full Korean installer UI localization (`ko.json`), `Malgun Gothic` vector UI font selection, default Korean localization mapping, and MSIX `ko-KR` localized resources.
+- Added Korean-exclusive mandatory `WarWagon-KO` font optimization pack support via extensible per-language required font lists (`LANG_REQUIRED_FONTS`), reusing CJK `locale_config.xml` (`fonts="CN"`).
+
+### Changed
+- Locked font selection in the preset manager when a language requires a single exclusive font, and automatically unlock without a "Do not install" option when multiple exclusive fonts are configured.
+- Aborted installation with an explicit error instead of skipping when a required font pack fails to download, unpack, or install.
+
 ## [1.2.2] - 2026-11-29
 
 ### Added
@@ -47,7 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Prevented localization installation task stalls and avoided redundant version route scans.
 
-[Unreleased]: https://github.com/LocalizedKorabli/LKInstaller-Next/compare/1.2.2...main
+[Unreleased]: https://github.com/LocalizedKorabli/LKInstaller-Next/compare/1.2.3...main
+[1.2.3]: https://github.com/LocalizedKorabli/LKInstaller-Next/compare/1.2.2...1.2.3
 [1.2.2]: https://github.com/LocalizedKorabli/LKInstaller-Next/compare/1.2.1...1.2.2
 [1.2.1]: https://github.com/LocalizedKorabli/LKInstaller-Next/compare/f0cf638...1.2.1
 [1.2.0]: https://github.com/LocalizedKorabli/LKInstaller-Next/compare/1.1.1...f0cf638
