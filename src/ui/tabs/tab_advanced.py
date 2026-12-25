@@ -216,11 +216,8 @@ class AdvancedTab(BaseTab):
                         # 3. 字体优化包 (检查预设)
                         if "font" in statuses:
                             font_status = statuses['font']
-                            # 解析 True（跟随推荐）→ 实际字体 ID
-                            effective_font = preset_use_fonts
-                            if effective_font is True:
-                                preset_lang = preset_data.get('lang_code', 'en')
-                                effective_font = global_source_manager.get_default_font_id(preset_lang)
+                            preset_lang = preset_data.get('lang_code', 'en')
+                            effective_font = global_source_manager.resolve_effective_font_id(preset_lang, preset_use_fonts)
                             if not effective_font:
                                 font_status = "not_required"  # 预设不要求字体，忽略实际文件状态
                             # 显示字体类型和版本
@@ -253,7 +250,9 @@ class AdvancedTab(BaseTab):
                     status_lines.append(f"{tr('lki.component.ee')}: {status_map_alt.get(ee_status_key)}")
 
                     # 3. 字体优化包 (根据预设决定显示 ❌ 还是 ⭕)
-                    font_status_key = "not_installed" if preset_use_fonts else "not_required"
+                    preset_lang = preset_data.get('lang_code', 'en')
+                    effective_font = global_source_manager.resolve_effective_font_id(preset_lang, preset_use_fonts)
+                    font_status_key = "not_installed" if effective_font else "not_required"
                     status_lines.append(f"{tr('lki.component.font')}: {status_map_alt.get(font_status_key)}")
 
                     # 4. 本地化修改包 (根据预设决定显示 ❌ 还是 ⭕)
@@ -373,8 +372,10 @@ class AdvancedTab(BaseTab):
         mods_text = tr('lki.generic.yes') if use_mods else tr('lki.generic.no')
         self.preset_mods_label.config(text=f"{tr('lki.preset.manager.use_mods')}: {mods_text}")
 
-        use_fonts = preset_data.get('use_fonts', False)
-        fonts_text = tr('lki.generic.yes') if use_fonts else tr('lki.generic.no')
+        effective_font = global_source_manager.resolve_effective_font_id(
+            lang_code, preset_data.get('use_fonts', False)
+        )
+        fonts_text = tr('lki.generic.yes') if effective_font else tr('lki.generic.no')
         self.preset_fonts_label.config(text=f"{tr('lki.preset.manager.use_fonts')} {fonts_text}")
 
     def _open_preset_manager(self):
@@ -626,34 +627,14 @@ class PresetManagerWindow(BaseDialog):
         self.use_ee_var.set(use_ee)
         self.use_mods_var.set(use_mods)
         self.use_fonts_var.set(use_fonts)
-        # 动态重建字体 Combo（根据当前语言添加推荐项）
+        # 动态重建字体 Combo（根据当前语言锁定强制字体或添加推荐项）
         lang_code = preset_data.get('lang_code', 'en')
         if not lang_code:
             # 语言未选择时，推荐字体预设为 True（跟随推荐）
+            use_fonts = True
             self.use_fonts_var.set(True)
             lang_code = 'en'  # fallback for font list construction
-        recommended_font = global_source_manager.get_default_font_id(lang_code)
-        font_options = [tr('lki.preset.manager.font_opt.none')]
-        font_id_map = {"": tr('lki.preset.manager.font_opt.none')}
-        if recommended_font:
-            rec_display_key = FONT_DISPLAY_KEYS.get(recommended_font)
-            rec_text = tr(rec_display_key) if rec_display_key else recommended_font
-        else:
-            rec_text = tr('lki.preset.manager.font_opt.none')
-        recommended_label = tr('lki.preset.manager.font_opt.recommended_prefix') + rec_text
-        font_options.append(recommended_label)
-        font_id_map[True] = recommended_label  # True 哨兵 → 推荐显示文本
-        for fid in FONT_IDS:
-            display_key = FONT_DISPLAY_KEYS.get(fid, fid)
-            display_text = tr(display_key)
-            font_options.append(display_text)
-            font_id_map[fid] = display_text
-        self._font_combo['values'] = font_options
-        self._font_id_map = font_id_map
-        self._display_to_font_id = {v: k for k, v in font_id_map.items()}
-        # 设置字体 Combo 选中项（True 也映射到推荐标签）
-        display = font_id_map.get(use_fonts, font_id_map.get("", ""))
-        self._font_combo.set(display)
+        self._rebuild_font_combo(lang_code, use_fonts)
         # 动态重建 Combo（跟随全局文本中包含当前全局状态）
         from core import settings as core_settings
         global_val = core_settings.global_settings.get('use_lk_mods', False)
@@ -687,8 +668,58 @@ class PresetManagerWindow(BaseDialog):
             tooltip_text = tr('lki.preset.manager.tooltip_open_mods_dir_lang') % lang_name
             self.mods_dir_tooltip = tr('lki.preset.manager.tooltip_open_mods_dir_lang') % lang_name
 
+    def _rebuild_font_combo(self, lang_code: str, selected_font_value):
+        """根据所选语言重建字体下拉框：
+        - 专属必需且仅 1 个字体：锁定（disabled）
+        - 专属必需且 ≥2 个字体：仅展示“跟随推荐”与专属列表，不含“不安装”
+        - 其他语言：展示“不安装”、“跟随推荐”与通用 FONT_IDS
+        """
+        is_required = global_source_manager.is_font_required(lang_code) if lang_code else False
+        allowed_fonts = global_source_manager.get_allowed_font_ids(lang_code)
+
+        if is_required and len(allowed_fonts) == 1:
+            required_font = allowed_fonts[0]
+            req_display_key = FONT_DISPLAY_KEYS.get(required_font, required_font)
+            req_label = tr('lki.preset.manager.font_opt.required_prefix') + tr(req_display_key)
+            self._font_id_map = {required_font: req_label}
+            self._display_to_font_id = {req_label: required_font}
+            self._font_combo['values'] = [req_label]
+            self._font_combo.set(req_label)
+            self._font_combo.config(state='disabled')
+            self.use_fonts_var.set(required_font)
+            return
+
+        recommended_font = global_source_manager.get_default_font_id(lang_code)
+        font_options = []
+        font_id_map = {}
+        if not is_required:
+            none_label = tr('lki.preset.manager.font_opt.none')
+            font_options.append(none_label)
+            font_id_map[""] = none_label
+        if recommended_font:
+            rec_display_key = FONT_DISPLAY_KEYS.get(recommended_font)
+            rec_text = tr(rec_display_key) if rec_display_key else recommended_font
+        else:
+            rec_text = tr('lki.preset.manager.font_opt.none')
+        recommended_label = tr('lki.preset.manager.font_opt.recommended_prefix') + rec_text
+        font_options.append(recommended_label)
+        font_id_map[True] = recommended_label  # True 哨兵 → 推荐显示文本
+        for fid in allowed_fonts:
+            display_key = FONT_DISPLAY_KEYS.get(fid, fid)
+            display_text = tr(display_key)
+            font_options.append(display_text)
+            font_id_map[fid] = display_text
+        self._font_combo['values'] = font_options
+        self._font_id_map = font_id_map
+        self._display_to_font_id = {v: k for k, v in font_id_map.items()}
+        self._font_combo.config(state='readonly')
+        if selected_font_value in font_id_map:
+            self._font_combo.set(font_id_map[selected_font_value])
+        else:
+            self._font_combo.set(font_id_map[True])
+
     def _on_lang_select_changed(self, event=None):
-        """当语言下拉框更改时，动态更新下载线路下拉框和推荐字体。"""
+        """当语言下拉框更改时，动态更新下载线路下拉框和推荐/强制字体。"""
         lang_name = self.lang_combobox.get()
         lang_code = self.l10n_name_to_id.get(lang_name)
         if lang_code:
@@ -698,20 +729,8 @@ class PresetManagerWindow(BaseDialog):
             self.mods_dir_tooltip = tr('lki.preset.manager.tooltip_open_mods_dir_lang') % lang_name
         else:
             self.mods_dir_tooltip = tr('lki.preset.manager.tooltip_open_mods_dir')
-        # 若当前字体选了"推荐"，刷新推荐标签以匹配新语言
-        if self._get_font_value() is True:
-            rec_font = global_source_manager.get_default_font_id(lang_code) if lang_code else ""
-            rec_text = tr(FONT_DISPLAY_KEYS.get(rec_font)) if rec_font else tr('lki.preset.manager.font_opt.none')
-            new_label = tr('lki.preset.manager.font_opt.recommended_prefix') + rec_text
-            self._font_id_map[True] = new_label
-            self._display_to_font_id[new_label] = True
-            vals = list(self._font_combo['values'])
-            for i, v in enumerate(vals):
-                if v.startswith(tr('lki.preset.manager.font_opt.recommended_prefix')):
-                    vals[i] = new_label
-                    break
-            self._font_combo['values'] = vals
-            self._font_combo.set(new_label)
+        prev_font = self._get_font_value()
+        self._rebuild_font_combo(lang_code or 'en', prev_font)
 
     # --- (路由相关方法已移除) ---
 
@@ -771,6 +790,12 @@ class PresetManagerWindow(BaseDialog):
         current_use_ee = self.use_ee_var.get()
         current_use_mods = self.use_mods_var.get()
         current_use_fonts = self._get_font_value()
+        if (
+            global_source_manager.is_font_required(current_lang_code)
+            and current_use_fonts is not True
+            and current_use_fonts not in global_source_manager.get_allowed_font_ids(current_lang_code)
+        ):
+            current_use_fonts = global_source_manager.get_default_font_id(current_lang_code)
 
         self.active_preset_id = self.instance_manager.add_preset(
             self.instance_id, new_name, current_lang_code, current_use_ee, current_use_mods, current_use_fonts,
@@ -801,6 +826,12 @@ class PresetManagerWindow(BaseDialog):
         new_use_ee = self.use_ee_var.get()
         new_use_mods = self.use_mods_var.get()
         new_use_fonts = self._get_font_value()
+        if (
+            global_source_manager.is_font_required(new_lang_code)
+            and new_use_fonts is not True
+            and new_use_fonts not in global_source_manager.get_allowed_font_ids(new_lang_code)
+        ):
+            new_use_fonts = global_source_manager.get_default_font_id(new_lang_code)
 
         data_to_save = {
             "lang_code": new_lang_code,

@@ -30,6 +30,7 @@ _best_fonts: Dict[str, Tuple[str, ...]] = {
     'de': ('Segoe UI', 'Arial'),
     'es': ('Segoe UI', 'Arial'),
     'ja': ('Yu Gothic UI', 'Yu Gothic', 'Meiryo UI', 'Segoe UI'),
+    'ko': ('Malgun Gothic', 'Segoe UI'),
     'ru': ('Segoe UI', 'Arial'),
 }
 _DEFAULT_FONTS: Tuple[str, ...] = ('Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI')

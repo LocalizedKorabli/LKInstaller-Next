@@ -27,7 +27,8 @@ from core.logger import log as logger_log
 
 major2exact: Dict[str, str] = {
     'zh': 'zh_CN',
-    'en': 'en'
+    'en': 'en',
+    'ko': 'ko',
 }
 
 MSIX_STORE_URL = 'ms-windows-store://pdp/?ProductId=9P6S2T9MJTXQ'
@@ -174,7 +175,8 @@ def determine_default_l10n_lang(ui_lang: str) -> str:
     mapping = {
         'zh_CN': 'zh_CN',
         'zh_TW': 'zh_TW',
-        'ja': 'ja'
+        'ja': 'ja',
+        'ko': 'ko',
     }
 
     # 回退到 'en'

@@ -70,11 +70,11 @@ class InstallationTask:
 
         self.lang_code: str = preset_data.get('lang_code', 'en')
         self.use_ee: bool = preset_data.get('use_ee', False)
-        self.use_fonts: str = preset_data.get('use_fonts', "")  # 字体 ID, ""=不安装, True=推荐
-        # 解析 True → 语言默认字体
-        if self.use_fonts is True:
-            from installation.localization_sources import global_source_manager
-            self.use_fonts = global_source_manager.get_default_font_id(self.lang_code)
+        from installation.localization_sources import global_source_manager
+        self.fonts_required: bool = global_source_manager.is_font_required(self.lang_code)
+        self.use_fonts: str = global_source_manager.resolve_effective_font_id(
+            self.lang_code, preset_data.get('use_fonts', "")
+        )
         self.use_mods: bool = preset_data.get('use_mods', False)
         self.use_lk_mods: bool = preset_data.get('use_lk_mods')
         # None = 跟随全局设置
@@ -757,6 +757,9 @@ class InstallationManager:
                 if job.file_type == 'mo':
                     # _mark_task_failed 自身会加锁，不能在持有同一非重入锁时调用。
                     self._mark_task_failed(task, tr('lki.install.status.download_failed') % job.job_id)
+                elif job.file_type == 'fonts' and getattr(task, 'fonts_required', False):
+                    # 强制字体下载失败直接中止该任务（同样在锁外调用 _mark_task_failed）。
+                    self._mark_task_failed(task, tr('lki.install.error.required_font_failed') % job.job_id)
                 else:
                     with self._lock:
                         if job.file_type == 'ee':
@@ -807,7 +810,13 @@ class InstallationManager:
             mo_file_path = mo_job.result_path
 
             ee_zip_path = self._validate_optional_path(task, 'ee', task.ee_job_id, non_critical_errors)
-            fo_mkmod_path = self._validate_optional_path(task, 'fonts', task.fo_job_id, non_critical_errors)
+            if getattr(task, 'fonts_required', False):
+                fo_job = self.download_jobs.get(task.fo_job_id) if task.fo_job_id else None
+                fo_mkmod_path = fo_job.result_path if fo_job else None
+                if not fo_mkmod_path or not fo_mkmod_path.is_file():
+                    raise Exception(tr('lki.install.error.required_font_failed') % (task.fo_job_id or task.use_fonts))
+            else:
+                fo_mkmod_path = self._validate_optional_path(task, 'fonts', task.fo_job_id, non_critical_errors)
             mods_mo_mkmod_path, mods_json_mkmod_path = self._process_mods(task, mo_file_path, non_critical_errors)
 
             if not mo_file_path or not mo_file_path.is_file():
@@ -998,7 +1007,16 @@ class InstallationManager:
             raise Exception(f"Critical error hashing core mod: {e}") from e
 
         _copy_and_hash_component(root_utils.copy_with_log, ee_mkmod_path, dest_ee_mod_path, "ee", task, files_info, errors, mods_dir_name)
-        _copy_and_hash_component(root_utils.copy_with_log, fo_mkmod_path, dest_fo_mod_path, "font", task, files_info, errors, mods_dir_name)
+        if getattr(task, 'fonts_required', False):
+            if not fo_mkmod_path or not fo_mkmod_path.is_file():
+                raise Exception(tr('lki.install.error.required_font_failed') % (task.fo_job_id or task.use_fonts))
+            root_utils.copy_with_log(fo_mkmod_path, dest_fo_mod_path)
+            try:
+                files_info["font"][f"{mods_dir_name}/{dest_fo_mod_path.name}"] = utils.get_sha256(dest_fo_mod_path)
+            except Exception as e:
+                raise Exception(tr('lki.install.error.required_font_failed') % f"{task.use_fonts} ({e})") from e
+        else:
+            _copy_and_hash_component(root_utils.copy_with_log, fo_mkmod_path, dest_fo_mod_path, "font", task, files_info, errors, mods_dir_name)
         _copy_and_hash_component(root_utils.copy_with_log, mods_mo_mkmod_path, dest_mo_mod_path, "mods", task, files_info, errors, mods_dir_name)
         _copy_and_hash_component(root_utils.copy_with_log, mods_json_mkmod_path, dest_json_mod_path, "mods", task, files_info, errors, mods_dir_name)
 

@@ -166,7 +166,8 @@ def get_locale_config_content(lang_code: str, use_fonts: bool) -> Optional[str]:
     lang2lconf = {
         'zh_CN': BUILTIN_LOCALE_CONFIG_CJK,
         'zh_TW': BUILTIN_LOCALE_CONFIG_CJK,
-        'ja': BUILTIN_LOCALE_CONFIG_CJK
+        'ja': BUILTIN_LOCALE_CONFIG_CJK,
+        'ko': BUILTIN_LOCALE_CONFIG_CJK,
     }
     # Use LC_CJK by default if font is selected
     return lang2lconf.get(lang_code, BUILTIN_LOCALE_CONFIG_CJK if use_fonts else None)

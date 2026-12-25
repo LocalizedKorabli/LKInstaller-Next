@@ -25,6 +25,7 @@ MODS_URLS = {
     "es": None,
     "cht": None,
     "ja": None,
+    "ko": None,
 }
 
 # ── 本地化包下载路由 ──
@@ -195,6 +196,42 @@ LANG_ROUTES = {
             }
         }
     },
+    "ko": {
+        "production": {
+            'gitee': {
+                'mo': 'https://gitee.com/localized-korabli/Korabli-I18n-KO/raw/main/Localizations/latest/global.mo',
+                'version': 'https://gitee.com/localized-korabli/Korabli-I18n-KO/raw/main/Localizations/latest/version.info',
+                'ee': 'https://gitee.com/localized-korabli/Korabli-I18n-KO/raw/main/BuiltInMods/LKExperienceEnhancement.zip'
+            },
+            'gitlab': {
+                'mo': 'https://gitlab.com/localizedkorabli/korabli-i18n-ko/-/raw/main/Localizations/latest/global.mo',
+                'version': 'https://gitlab.com/localizedkorabli/korabli-i18n-ko/-/raw/main/Localizations/latest/version.info',
+                'ee': 'https://gitlab.com/localizedkorabli/korabli-i18n-ko/-/raw/main/BuiltInMods/LKExperienceEnhancement.zip'
+            },
+            'github': {
+                'mo': 'https://github.com/LocalizedKorabli/Korabli-I18n-KO/raw/main/Localizations/latest/global.mo',
+                'version': 'https://github.com/LocalizedKorabli/Korabli-I18n-KO/raw/main/Localizations/latest/version.info',
+                'ee': 'https://github.com/LocalizedKorabli/Korabli-I18n-KO/raw/main/BuiltInMods/LKExperienceEnhancement.zip'
+            }
+        },
+        "pts": {
+            'gitee': {
+                'mo': 'https://gitee.com/localized-korabli/Korabli-I18n-KO-PT/raw/main/Localizations/latest/global.mo',
+                'version': 'https://gitee.com/localized-korabli/Korabli-I18n-KO-PT/raw/main/Localizations/latest/version.info',
+                'ee': 'https://gitee.com/localized-korabli/Korabli-I18n-KO-PT/raw/main/BuiltInMods/LKExperienceEnhancement.zip'
+            },
+            'gitlab': {
+                'mo': 'https://gitlab.com/localizedkorabli/korabli-i18n-ko-pt/-/raw/main/Localizations/latest/global.mo',
+                'version': 'https://gitlab.com/localizedkorabli/korabli-i18n-ko-pt/-/raw/main/Localizations/latest/version.info',
+                'ee': 'https://gitlab.com/localizedkorabli/korabli-i18n-ko-pt/-/raw/main/BuiltInMods/LKExperienceEnhancement.zip'
+            },
+            'github': {
+                'mo': 'https://github.com/LocalizedKorabli/Korabli-I18n-KO-PT/raw/main/Localizations/latest/global.mo',
+                'version': 'https://github.com/LocalizedKorabli/Korabli-I18n-KO-PT/raw/main/Localizations/latest/version.info',
+                'ee': 'https://github.com/LocalizedKorabli/Korabli-I18n-KO-PT/raw/main/BuiltInMods/LKExperienceEnhancement.zip'
+            }
+        }
+    },
 }
 
 # 5. 字体包路由
@@ -226,6 +263,7 @@ FONT_DISPLAY_KEYS = {
     "SrcWagon-HKSAR": "lki.preset.manager.font_opt.SrcWagon-HKSAR",
     "SrcWagon-JP": "lki.preset.manager.font_opt.SrcWagon-JP",
     "SrcHelios-MainlandCN": "lki.preset.manager.font_opt.SrcHelios-MainlandCN",
+    "WarWagon-KO": "lki.preset.manager.font_opt.WarWagon-KO",
 }
 
 # 语言 → 默认推荐字体 ID 映射
@@ -233,6 +271,12 @@ LANG_DEFAULT_FONT = {
     "zh_CN": "SrcWagon-MainlandCN",
     "zh_TW": "SrcWagon-TWProvince",
     "ja": "SrcWagon-JP",
+    "ko": "WarWagon-KO",
+}
+
+# 语言 → 强制必需字体 ID 列表（仅限该语言选用，不允许选择“不安装”或其他语言字体）
+LANG_REQUIRED_FONTS: Dict[str, List[str]] = {
+    "ko": ["WarWagon-KO"],
 }
 
 # 6. 软件本体更新路由 (LKI Next)
@@ -311,7 +355,7 @@ class SourceManager:
 
     def _register_sources(self):
         # 语言简码 → 内部 source_id 映射
-        lang_to_id = {"chs": "zh_CN", "en": "en", "de": "de", "es": "es", "cht": "zh_TW", "ja": "ja"}
+        lang_to_id = {"chs": "zh_CN", "en": "en", "de": "de", "es": "es", "cht": "zh_TW", "ja": "ja", "ko": "ko"}
         for code, routes in LANG_ROUTES.items():
             self.add_source(
                 source_id=lang_to_id[code],
@@ -382,7 +426,32 @@ class SourceManager:
 
     def get_default_font_id(self, lang_code: str) -> str:
         """返回指定语言推荐安装的字体 ID，空字符串表示不安装字体。"""
-        return LANG_DEFAULT_FONT.get(lang_code, "")
+        default_font = LANG_DEFAULT_FONT.get(lang_code, "")
+        if default_font:
+            return default_font
+        required_fonts = LANG_REQUIRED_FONTS.get(lang_code)
+        return required_fonts[0] if required_fonts else ""
+
+    def is_font_required(self, lang_code: str) -> bool:
+        """返回指定语言是否强制要求安装专属字体。"""
+        return bool(LANG_REQUIRED_FONTS.get(lang_code))
+
+    def get_allowed_font_ids(self, lang_code: str) -> List[str]:
+        """返回指定语言允许选择的字体 ID 列表（专属必需字体优先于通用列表）。"""
+        required_fonts = LANG_REQUIRED_FONTS.get(lang_code)
+        if required_fonts:
+            return list(required_fonts)
+        return list(FONT_IDS)
+
+    def resolve_effective_font_id(self, lang_code: str, preset_use_fonts) -> str:
+        """解析预设最终生效的字体 ID（专属必需字体不允许留空或越界）。"""
+        if preset_use_fonts is True:
+            return self.get_default_font_id(lang_code)
+        if isinstance(preset_use_fonts, str) and preset_use_fonts in self.get_allowed_font_ids(lang_code):
+            return preset_use_fonts
+        if self.is_font_required(lang_code):
+            return self.get_default_font_id(lang_code)
+        return ""
 
 
 # 全局实例

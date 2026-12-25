@@ -15,6 +15,7 @@
     <Resource Language="ja-JP"/>
     <Resource Language="de-DE"/>
     <Resource Language="es-ES"/>
+    <Resource Language="ko-KR"/>
     <Resource uap:Scale="100"/>
     <Resource uap:Scale="125"/>
     <Resource uap:Scale="150"/>
